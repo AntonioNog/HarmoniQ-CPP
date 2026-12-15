@@ -5,9 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Las pruebas se compilan cuando este es el proyecto raiz. Consumido con
-# FetchContent o add_subdirectory no lo es, y a quien usa la libreria no le
-# sirve cargar con su binario de pruebas.
+# Las pruebas se compilan cuando este es el proyecto raiz.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   set(HARMONIQ_RAIZ ON)
 else()

@@ -8,17 +8,26 @@
 
 namespace harmoniq {
 
+/** El resultado de una revisión del diagnóstico. */
 struct Check {
+  /** Qué se revisó. */
   std::string name;
+  /** Si la revisión pasó. */
   bool passed = false;
+  /** Qué encontró. */
   std::string detail;
+  /** Lo que tardó, en segundos. */
   double duration = 0;
+  /** Si fallar aquí invalida usar la librería contra ese backend. */
   bool critical = false;
+  /** Si la revisión se omitió. */
   bool skipped = false;
 
+  /** El signo con que aparece en el reporte: ✓, ✗ o –. */
   std::string symbol() const { return skipped ? "–" : (passed ? "✓" : "✗"); }
 };
 
+/** El informe completo: backend, credencial y todas las revisiones. */
 class Diagnostics {
  public:
   Diagnostics(std::string backend, std::string credential, std::vector<Check> checks,
@@ -26,10 +35,15 @@ class Diagnostics {
       : backend_(std::move(backend)), credential_(std::move(credential)),
         checks_(std::move(checks)), version_(std::move(version)) {}
 
+  /** Cada revisión con su resultado. */
   const std::vector<Check>& checks() const { return checks_; }
+  /** Cierto si ninguna revisión falló; las omitidas no cuentan. */
   bool allPassed() const;
+  /** Las revisiones que fallaron, sin contar las omitidas. */
   std::vector<Check> failures() const;
+  /** Las fallas que invalidan usar la librería contra ese backend. */
   std::vector<Check> criticalFailures() const;
+  /** El informe completo, ya formateado para imprimirlo. */
   std::string report() const;
 
  private:

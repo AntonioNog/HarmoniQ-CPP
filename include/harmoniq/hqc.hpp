@@ -25,8 +25,11 @@ class HqcError : public Error {
  public:
   HqcError(const std::string& message, std::size_t line = 0, std::size_t column = 0);
 
+  /** La línea del archivo donde falló. */
   std::size_t line() const { return line_; }
+  /** La columna dentro de esa línea. */
   std::size_t column() const { return column_; }
+  /** Qué revisar para corregirlo. */
   std::string hint() const override {
     return "revisa esa posición del archivo contra la especificación de HQC";
   }
@@ -38,9 +41,13 @@ class HqcError : public Error {
 
 /** Lo que trae un archivo HQC: el circuito y, si venían, sus acompañantes. */
 struct HqcDocument {
+  /** El circuito que traía el archivo. */
   QuantumCircuit circuit;
+  /** Las opciones de ejecución, si venían. */
   std::optional<RunOptions> run;
+  /** El modelo de ruido, si venía. */
   std::optional<NoiseModel> noise;
+  /** Los metadatos libres del archivo. */
   std::map<std::string, std::string> meta;
 };
 

@@ -65,32 +65,44 @@ bool isKnownGate(const std::string& kind);
 
 /** Una compuerta aplicada a cúbits concretos. */
 struct Gate {
+  /** Qué compuerta es. */
   std::string kind;
+  /** Los cúbits sobre los que actúa. */
   std::vector<Qubit> targets;
+  /** Los cúbits que la controlan, si los hay. */
   std::vector<Qubit> controls;
+  /** Los ángulos que lleva, si los lleva. */
   std::vector<double> angles;
 
   Gate() = default;
   Gate(std::string kind_, std::vector<Qubit> targets_,
        std::vector<Qubit> controls_ = {}, std::vector<double> angles_ = {})
+      /** Qué compuerta es. */
       : kind(std::move(kind_)), targets(std::move(targets_)),
+        /** Los cúbits que la controlan, si los hay. */
         controls(std::move(controls_)), angles(std::move(angles_)) {}
 
   /** Objetivos primero, luego controles: el mismo orden en los cuatro lenguajes. */
   std::vector<Qubit> qubits() const;
+  /** Todos los cúbits que toca: objetivos y controles. */
   std::size_t span() const { return targets.size() + controls.size(); }
 };
 
 /** Dónde vive la compuerta en la rejilla del compositor. */
 struct PlacedGate {
+  /** La compuerta. */
   Gate gate;
+  /** Su columna en la rejilla del compositor. */
   std::size_t column = 0;
+  /** Su renglón en la rejilla del compositor. */
   std::size_t row = 0;
 };
 
 /** Medición de cúbits hacia bits clásicos. */
 struct QubitMeasurement {
+  /** Los cúbits que se miden. */
   std::vector<Qubit> qubits;
+  /** Los bits clásicos donde cae cada uno. */
   std::vector<Clbit> classicalBits;
 };
 
