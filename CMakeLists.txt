@@ -5,7 +5,15 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(HARMONIQ_BUILD_TESTS "Compilar las pruebas" ON)
+# Las pruebas se compilan cuando este es el proyecto raiz. Consumido con
+# FetchContent o add_subdirectory no lo es, y a quien usa la libreria no le
+# sirve cargar con su binario de pruebas.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  set(HARMONIQ_RAIZ ON)
+else()
+  set(HARMONIQ_RAIZ OFF)
+endif()
+option(HARMONIQ_BUILD_TESTS "Compilar las pruebas" ${HARMONIQ_RAIZ})
 option(HARMONIQ_WITH_OPENSSL "Incluir el transporte HTTPS sobre OpenSSL" ON)
 
 set(HARMONIQ_SOURCES
@@ -38,6 +46,11 @@ add_library(harmoniq::harmoniq ALIAS harmoniq)
 target_include_directories(harmoniq PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)
+
+# Las cabeceras usan std::numbers, que es C++20. Sin esto un proyecto que
+# compile en C++17 incluye harmoniq.hpp y falla; el requisito viaja con el
+# target, no con una variable global.
+target_compile_features(harmoniq PUBLIC cxx_std_20)
 
 target_compile_options(harmoniq PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra>)
