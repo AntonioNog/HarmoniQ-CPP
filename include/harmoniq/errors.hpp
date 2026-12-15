@@ -66,7 +66,9 @@ class TooManyQubits : public CircuitError {
 class UnsupportedInQASM : public CircuitError {
  public:
   explicit UnsupportedInQASM(const std::string& kind);
-  std::string hint() const override { return "quita esa compuerta antes de exportar a OpenQASM"; }
+  std::string hint() const override {
+    return "usa HQC, el formato nativo, que sí la representa";
+  }
 };
 
 class UnsupportedInSimulator : public CircuitError {

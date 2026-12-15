@@ -20,6 +20,7 @@
 #include "harmoniq/diagnostics.hpp"
 #include "harmoniq/errors.hpp"
 #include "harmoniq/gates.hpp"
+#include "harmoniq/hqc.hpp"
 #include "harmoniq/json.hpp"
 #include "harmoniq/logging.hpp"
 #include "harmoniq/noise.hpp"

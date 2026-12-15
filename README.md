@@ -4,7 +4,7 @@
 
 [Python](https://github.com/AntonioNog/HarmoniQ-Python) · [C++](https://github.com/AntonioNog/HarmoniQ-CPP) · [JavaScript](https://github.com/AntonioNog/HarmoniQ-JavaScript) · [Swift](https://github.com/AntonioNog/HarmoniQ-Swift)
 
-Biblioteca C++20 para circuitos cuánticos, simulación local, ruido y transporte HTTPS opcional. La interfaz pública se incluye desde `<harmoniq/harmoniq.hpp>`.
+Biblioteca C++20 para circuitos cuánticos, simulación local, ruido y archivos HQC y transporte HTTPS opcional. La interfaz pública se incluye desde `<harmoniq/harmoniq.hpp>`.
 
 ```cpp
 #include <harmoniq/harmoniq.hpp>
@@ -17,6 +17,10 @@ int main() {
 ```
 
 Usa CMake 3.16 o posterior y un compilador C++20. Para reproducir las pruebas locales sin OpenSSL, añade `-DHARMONIQ_WITH_OPENSSL=OFF` al primer comando.
+
+## Formato nativo · [HQC 1](HQC.md)
+
+Guarda el circuito en **.hqc** para editarlo como texto o en **.hqcj** para intercambiar JSON. Ambas opciones conservan las posiciones de la rejilla. No requieren OpenQASM ni un servicio remoto. La exportación OpenQASM sigue disponible para herramientas externas.
 
 ## Compilar
 
@@ -139,6 +143,74 @@ Esa traducción es una convención de HarmoniQ, calibrable pero **no idéntica
 número por número al backend**. Para resultados comparables con el hardware,
 ejecuta en remoto.
 
+## HQC, el formato nativo
+
+HQC es el formato propio de HarmoniQ para guardar, compartir y editar
+circuitos. Dos superficies del mismo modelo, las dos **sin pérdida**: texto
+(`.hqc`) para leer y editar a mano, JSON (`.hqcj`) para la web y las APIs. La
+especificación está en [HQC.md](HQC.md).
+
+```cpp
+harmoniq::RunOptions options;
+options.shots = 1024;
+std::ofstream("bell.hqc") << harmoniq::toHqc(harmoniq::QuantumCircuit::bell(), options);
+```
+
+```
+harmoniq 1
+circuit "Bell" qubits 2 clbits 2
+
+h       q0 @0,0
+cx      q0 -> q1 @1,0
+measure q0 q1 -> c0 c1
+
+run shots=1024 basis=Z method=auto priority=normal
+```
+
+Y de vuelta:
+
+```cpp
+const auto documento = harmoniq::fromHqc(texto);
+documento.circuit;   // el circuito, con su rejilla intacta
+documento.run;       // std::optional<RunOptions>, con shots = 1024
+```
+
+El JSON lleva el mismo contenido, para la plataforma y el compositor:
+
+```cpp
+harmoniq::toHqcJson(harmoniq::QuantumCircuit::bell());   // y fromHqcJson(texto)
+```
+
+### Qué carga HQC que OpenQASM 2.0 no puede
+
+| | OpenQASM 2.0 | HQC 1 |
+|---|---|---|
+| Rejilla del compositor (columna, fila) | no | sí |
+| Parámetros de ruido | no | sí |
+| Configuración de ejecución (disparos, base, servicio, semilla) | no | sí |
+| Metadatos | no | sí |
+| Vocabulario completo (`cxx`, `rccx`, `rc3x`, `cmult`, `phase_disk`, `q`) | no | sí |
+| Lectura, no solo escritura | no la implementamos | sí |
+| Ángulos que vuelven idénticos al doble original | no garantizado | sí |
+
+Lo que HQC **no** mejora es la interoperabilidad: OpenQASM lo lee todo el
+mundo y eso es efecto de red, no una propiedad del diseño. Por eso la
+exportación a OpenQASM se queda, marcada como lo que es: un puente de salida
+hacia Qiskit, Cirq o tket.
+
+### Garantías, verificadas
+
+- **Round-trip exacto.** Compuertas, controles, ángulos, mediciones y rejilla
+  vuelven idénticos. Los ángulos, bit a bit: comprobado con 50 010 valores,
+  subnormales y extremos incluidos.
+- **El mismo archivo en los cuatro lenguajes**, byte por byte, en las dos
+  superficies. Por eso la serialización JSON está definida en la
+  especificación y no delegada a la librería del lenguaje: si se delegara,
+  Python escribiría `1.0` donde JavaScript escribe `1`.
+- **Cada puerto lee el archivo de los otros tres** y lo reescribe idéntico.
+- **Errores con línea y columna.** Un archivo mal formado nunca produce un
+  circuito a medias: o sale completo, o sale un error.
+
 ## Viaje redondo con el compositor
 
 ```cpp
@@ -223,7 +295,8 @@ Los 5xx y los 429 se reintentan solos con retroceso exponencial.
 ctest --test-dir build
 ```
 
-108 pruebas: física del simulador contra valores analíticos, contrato de
+143 pruebas: física del simulador contra valores analíticos, round-trip y
+errores de HQC, contrato de
 serialización con el servidor, viaje redondo del compositor, mapeo de errores,
 redacción de credenciales y el cliente contra un transporte falso. Pasan
 también bajo `-fsanitize=address,undefined`.
@@ -242,11 +315,18 @@ Medido en esta máquina (dos núcleos, `-O3 -march=native`), no estimado:
 
 El generador pseudoaleatorio es el mismo `mulberry32` en los cuatro lenguajes,
 bit a bit: con la misma semilla, C++ y JavaScript devuelven **los mismos
-conteos**, no solo la misma distribución. Los diagramas y el OpenQASM salen
-idénticos byte por byte.
+conteos**, no solo la misma distribución. Los diagramas, los archivos HQC y
+el OpenQASM salen idénticos byte por byte.
 
 ## Límites, sin adornos
 
+- HQC no mejora la interoperabilidad y no pretende hacerlo: OpenQASM lo lee
+  todo el ecosistema y eso es efecto de red. El puente a OpenQASM sigue ahí, y
+  sigue siendo solo de salida: no hay lector de OpenQASM en ninguno de los
+  cuatro puertos.
+- Los ángulos parametrizados por nombre (`ry q0 angle=theta`) están reservados
+  para HQC 2. La versión 1 los rechaza; no están implementados y no se simula
+  que lo estén.
 - El simulador es un vector de estado denso: 22 cúbits sin ruido, 10 con ruido.
   No hay ventaja cuántica aquí, es álgebra lineal.
 - Su aleatoriedad es pseudoaleatoria, reproducible con semilla, no apta para
@@ -263,8 +343,3 @@ idénticos byte por byte.
 
 © 2026 José Antonio Noguerón Méndez. HarmoniQ es independiente del proveedor;
 PlanQ viene configurado como backend por omisión.
-
-
-## Desarrollo y soporte
-
-Los ejemplos remotos requieren acceso al proveedor. Guarda las credenciales fuera del repositorio. Al informar un problema, incluye la versión de tu entorno, un circuito mínimo y el resultado esperado. Omite claves, tokens y datos de cuenta.

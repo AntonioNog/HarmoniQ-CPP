@@ -20,7 +20,8 @@ set(HARMONIQ_SOURCES
     src/simulator.cpp
     src/logging.cpp
     src/client.cpp
-    src/diagnostics.cpp)
+    src/diagnostics.cpp
+    src/hqc.cpp)
 
 if(HARMONIQ_WITH_OPENSSL)
   find_package(OpenSSL REQUIRED)
@@ -56,7 +57,8 @@ if(HARMONIQ_BUILD_TESTS)
       tests/test_circuit.cpp
       tests/test_simulator.cpp
       tests/test_wire.cpp
-      tests/test_client.cpp)
+      tests/test_client.cpp
+      tests/test_hqc.cpp)
   target_link_libraries(harmoniq_tests PRIVATE harmoniq)
   target_include_directories(harmoniq_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
   add_test(NAME harmoniq COMMAND harmoniq_tests)

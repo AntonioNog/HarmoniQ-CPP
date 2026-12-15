@@ -29,7 +29,9 @@ TooManyQubits::TooManyQubits(std::size_t requested, std::size_t limit)
                    " cúbits, se pidieron " + std::to_string(requested)) {}
 
 UnsupportedInQASM::UnsupportedInQASM(const std::string& kind)
-    : CircuitError("la compuerta " + kind + " no tiene equivalente en OpenQASM 2.0") {}
+    : CircuitError("la compuerta " + kind +
+                   " no tiene equivalente en OpenQASM 2.0; usa HQC, el formato "
+                   "nativo, que no pierde nada") {}
 
 UnsupportedInSimulator::UnsupportedInSimulator(const std::string& kind)
     : CircuitError("el simulador local no implementa la compuerta " + kind) {}
