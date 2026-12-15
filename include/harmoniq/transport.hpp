@@ -1,0 +1,55 @@
+#pragma once
+
+#include <map>
+#include <memory>
+#include <string>
+
+namespace harmoniq {
+
+struct HttpRequest {
+  std::string method;
+  std::string url;
+  std::map<std::string, std::string> headers;
+  std::string body;
+  double timeoutSeconds = 120;
+};
+
+struct HttpResponse {
+  int status = 0;
+  std::map<std::string, std::string> headers;  // claves en minúsculas
+  std::string body;
+};
+
+/**
+ * Cómo habla la librería con la red.
+ *
+ * Se puede sustituir por libcurl, cpp-httplib o el cliente de la casa:
+ * basta implementar esta interfaz y pasarla al cliente.
+ */
+class Transport {
+ public:
+  virtual ~Transport() = default;
+  /** Lanza TransportError si no se pudo hablar con el servidor. */
+  virtual HttpResponse send(const HttpRequest& request) = 0;
+};
+
+/**
+ * Implementación por omisión sobre OpenSSL. Verifica el certificado contra
+ * el almacén del sistema y respeta HTTPS_PROXY si está definido.
+ */
+class OpenSSLTransport : public Transport {
+ public:
+  OpenSSLTransport();
+  ~OpenSSLTransport() override;
+
+  HttpResponse send(const HttpRequest& request) override;
+
+ private:
+  struct State;
+  std::unique_ptr<State> state_;
+};
+
+/** El transporte que se usa si no se pasa otro. */
+std::shared_ptr<Transport> defaultTransport();
+
+}  // namespace harmoniq
