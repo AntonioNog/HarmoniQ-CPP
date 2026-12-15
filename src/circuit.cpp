@@ -8,8 +8,9 @@
 
 namespace harmoniq {
 
-QuantumCircuit::QuantumCircuit(std::size_t qubits, std::size_t clbits, std::string name)
-    : qubits_(qubits), clbits_(clbits ? clbits : qubits), name_(std::move(name)),
+QuantumCircuit::QuantumCircuit(std::size_t qubits, std::optional<std::size_t> clbits,
+                               std::string name)
+    : qubits_(qubits), clbits_(clbits.value_or(qubits)), name_(std::move(name)),
       nextColumn_(qubits, 0) {}
 
 QuantumCircuit QuantumCircuit::restoring(std::size_t qubits, std::size_t clbits,
@@ -18,7 +19,7 @@ QuantumCircuit QuantumCircuit::restoring(std::size_t qubits, std::size_t clbits,
                                          std::string name) {
   QuantumCircuit circuit;
   circuit.qubits_ = qubits;
-  circuit.clbits_ = clbits ? clbits : qubits;
+  circuit.clbits_ = clbits;  // restoring siempre recibe el valor explícito
   circuit.name_ = std::move(name);
   circuit.placed_ = std::move(placed);
   circuit.measurements_ = std::move(measurements);
@@ -36,26 +37,26 @@ QuantumCircuit QuantumCircuit::restoring(std::size_t qubits, std::size_t clbits,
 }
 
 QuantumCircuit QuantumCircuit::bell() {
-  QuantumCircuit circuit(2, 0, "Bell");
+  QuantumCircuit circuit(2, std::nullopt, "Bell");
   circuit.h(0).cx(0, 1).measureAll();
   return circuit;
 }
 
 QuantumCircuit QuantumCircuit::ghz(std::size_t qubits) {
   if (qubits < 2) throw QubitOutOfRange(qubits, 2);
-  QuantumCircuit circuit(qubits, 0, "GHZ-" + std::to_string(qubits));
+  QuantumCircuit circuit(qubits, std::nullopt, "GHZ-" + std::to_string(qubits));
   circuit.h(0);
   for (Qubit q = 1; q < qubits; ++q) circuit.cx(q - 1, q);
   return circuit.measureAll();
 }
 
 QuantumCircuit QuantumCircuit::uniform(std::size_t qubits) {
-  QuantumCircuit circuit(qubits, 0, "Uniforme-" + std::to_string(qubits));
+  QuantumCircuit circuit(qubits, std::nullopt, "Uniforme-" + std::to_string(qubits));
   return circuit.hAll().measureAll();
 }
 
 QuantumCircuit QuantumCircuit::qft(std::size_t qubits, bool swaps) {
-  QuantumCircuit circuit(qubits, 0, "QFT-" + std::to_string(qubits));
+  QuantumCircuit circuit(qubits, std::nullopt, "QFT-" + std::to_string(qubits));
   for (Qubit j = 0; j < qubits; ++j) {
     circuit.h(j);
     for (Qubit k = j + 1; k < qubits; ++k) {
@@ -69,7 +70,7 @@ QuantumCircuit QuantumCircuit::qft(std::size_t qubits, bool swaps) {
 }
 
 QuantumCircuit QuantumCircuit::rotation(double theta) {
-  QuantumCircuit circuit(1, 0, "RY");
+  QuantumCircuit circuit(1, std::nullopt, "RY");
   return circuit.ry(0, theta).measureAll();
 }
 

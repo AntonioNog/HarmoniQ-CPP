@@ -413,7 +413,7 @@ std::string toHqc(const QuantumCircuit& circuit, const std::optional<RunOptions>
 
 HqcDocument fromHqc(const std::string& text) {
   std::optional<std::size_t> qubits;
-  std::size_t clbits = 0;
+  std::optional<std::size_t> clbits;
   std::string name;
   std::vector<PlacedGate> placed;
   std::vector<QubitMeasurement> measurements;
@@ -498,7 +498,10 @@ HqcDocument fromHqc(const std::string& text) {
         throw HqcError("el circuito necesita al menos un cúbit", number, 1);
       }
       qubits = static_cast<std::size_t>(values["qubits"]);
-      clbits = values.count("clbits") ? static_cast<std::size_t>(values["clbits"]) : 0;
+      // Ausente vale lo mismo que qubits; cero es cero de verdad.
+      if (values.count("clbits")) {
+        clbits = static_cast<std::size_t>(values["clbits"]);
+      }
     } else if (keyword == "meta") {
       if (!meta.empty()) throw HqcError("la línea 'meta' aparece dos veces", number, 1);
       meta = readPairs(rest, number);
@@ -631,7 +634,7 @@ HqcDocument fromHqc(const std::string& text) {
   if (!qubits) throw HqcError("falta la línea 'circuit'", 1, 1);
 
   return HqcDocument{
-      QuantumCircuit::restoring(*qubits, clbits ? clbits : *qubits, std::move(placed),
+      QuantumCircuit::restoring(*qubits, clbits.value_or(*qubits), std::move(placed),
                                 std::move(measurements), name),
       run, noise, meta};
 }

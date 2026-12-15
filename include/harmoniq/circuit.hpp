@@ -21,7 +21,9 @@ namespace harmoniq {
  */
 class QuantumCircuit {
  public:
-  explicit QuantumCircuit(std::size_t qubits, std::size_t clbits = 0,
+  // clbits ausente vale lo mismo que qubits; 0 es cero de verdad.
+  explicit QuantumCircuit(std::size_t qubits,
+                          std::optional<std::size_t> clbits = std::nullopt,
                           std::string name = {});
 
   /** Reconstruye un circuito conservando su rejilla; lo usa el viaje redondo. */

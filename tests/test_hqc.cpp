@@ -301,3 +301,20 @@ TEST("HQC: el JSON rechaza compuerta desconocida") {
                    R"({"harmoniq": 1, "circuit": {"qubits": 1, "gates": [{"kind": "turbo", "targets": [0]}]}})"),
                HqcError);
 }
+
+// Regresión: el lector confundía "clbits ausente" con "clbits 0".
+TEST("HQC: clbits cero es cero y ausente vale qubits") {
+  for (std::size_t clbits : {std::size_t{0}, std::size_t{1}, std::size_t{3}}) {
+    QuantumCircuit circuit(3, clbits, "T");
+    circuit.x(0);
+    const std::string text = toHqc(circuit);
+    CHECK_EQ(fromHqc(text).circuit.clbitCount(), clbits);
+    CHECK_EQ(toHqc(fromHqc(text).circuit), text);
+    const std::string data = toHqcJson(circuit);
+    CHECK_EQ(fromHqcJson(data).circuit.clbitCount(), clbits);
+    CHECK_EQ(toHqcJson(fromHqcJson(data).circuit), data);
+  }
+  CHECK_EQ(fromHqc("harmoniq 1\ncircuit qubits 3\n\nx       q0 @0,0\n").circuit.clbitCount(),
+           std::size_t{3});
+  CHECK_EQ(QuantumCircuit(3).clbitCount(), std::size_t{3});
+}
