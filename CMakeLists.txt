@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(harmoniq VERSION 1.0.0 LANGUAGES CXX)
+project(harmoniq VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,6 +17,7 @@ option(HARMONIQ_WITH_OPENSSL "Incluir el transporte HTTPS sobre OpenSSL" ON)
 set(HARMONIQ_SOURCES
     src/json.cpp
     src/gates.cpp
+    src/expansion.cpp
     src/errors.cpp
     src/circuit.cpp
     src/counts.cpp
@@ -26,6 +27,7 @@ set(HARMONIQ_SOURCES
     src/simulator.cpp
     src/logging.cpp
     src/client.cpp
+    src/execute.cpp
     src/diagnostics.cpp
     src/hqc.cpp)
 
@@ -67,6 +69,7 @@ if(HARMONIQ_BUILD_TESTS)
       tests/main.cpp
       tests/test_circuit.cpp
       tests/test_simulator.cpp
+      tests/test_multi_gates.cpp
       tests/test_wire.cpp
       tests/test_client.cpp
       tests/test_hqc.cpp)

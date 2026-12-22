@@ -119,6 +119,7 @@ QuantumCircuit& QuantumCircuit::apply(Gate gate) {
   QuantumCircuit& QuantumCircuit::method(Qubit q) { return apply(Gate(kind, {q})); }
 
 HARMONIQ_SINGLE(i, gate::kI)
+HARMONIQ_SINGLE(id, gate::kI)
 HARMONIQ_SINGLE(x, gate::kX)
 HARMONIQ_SINGLE(y, gate::kY)
 HARMONIQ_SINGLE(z, gate::kZ)
@@ -144,6 +145,7 @@ QuantumCircuit& QuantumCircuit::rz(Qubit q, double theta) {
 QuantumCircuit& QuantumCircuit::phase(Qubit q, double lambda) {
   return apply(Gate(gate::kP, {q}, {}, {lambda}));
 }
+QuantumCircuit& QuantumCircuit::p(Qubit q, double lambda) { return phase(q, lambda); }
 QuantumCircuit& QuantumCircuit::u(Qubit q, double theta, double phi, double lambda) {
   return apply(Gate(gate::kU, {q}, {}, {theta, phi, lambda}));
 }
@@ -173,6 +175,51 @@ QuantumCircuit& QuantumCircuit::rxx(Qubit a, Qubit b, double theta) {
 }
 QuantumCircuit& QuantumCircuit::rzz(Qubit a, Qubit b, double theta) {
   return apply(Gate(gate::kRzz, {a, b}, {}, {theta}));
+}
+QuantumCircuit& QuantumCircuit::cy(Qubit control, Qubit target) {
+  return apply(Gate(gate::kY, {target}, {control}));
+}
+QuantumCircuit& QuantumCircuit::ch(Qubit control, Qubit target) {
+  return apply(Gate(gate::kH, {target}, {control}));
+}
+QuantumCircuit& QuantumCircuit::csx(Qubit control, Qubit target) {
+  return apply(Gate(gate::kSx, {target}, {control}));
+}
+QuantumCircuit& QuantumCircuit::crx(Qubit control, Qubit target, double theta) {
+  return apply(Gate(gate::kRx, {target}, {control}, {theta}));
+}
+QuantumCircuit& QuantumCircuit::cry(Qubit control, Qubit target, double theta) {
+  return apply(Gate(gate::kRy, {target}, {control}, {theta}));
+}
+QuantumCircuit& QuantumCircuit::crz(Qubit control, Qubit target, double theta) {
+  return apply(Gate(gate::kRz, {target}, {control}, {theta}));
+}
+QuantumCircuit& QuantumCircuit::ryy(Qubit a, Qubit b, double theta) {
+  return apply(Gate(gate::kRyy, {a, b}, {}, {theta}));
+}
+QuantumCircuit& QuantumCircuit::rzx(Qubit a, Qubit b, double theta) {
+  return apply(Gate(gate::kRzx, {a, b}, {}, {theta}));
+}
+QuantumCircuit& QuantumCircuit::iswap(Qubit a, Qubit b) {
+  return apply(Gate(gate::kIswap, {a, b}));
+}
+QuantumCircuit& QuantumCircuit::ecr(Qubit a, Qubit b) {
+  return apply(Gate(gate::kEcr, {a, b}));
+}
+QuantumCircuit& QuantumCircuit::cp(Qubit control, Qubit target, double lambda) {
+  return cphase(control, target, lambda);
+}
+QuantumCircuit& QuantumCircuit::ccz(Qubit first, Qubit second, Qubit target) {
+  return apply(Gate(gate::kZ, {target}, {first, second}));
+}
+QuantumCircuit& QuantumCircuit::cswap(Qubit control, Qubit a, Qubit b) {
+  return apply(Gate(gate::kSwap, {a, b}, {control}));
+}
+QuantumCircuit& QuantumCircuit::rccx(Qubit first, Qubit second, Qubit target) {
+  return apply(Gate(gate::kRccx, {target}, {first, second}));
+}
+QuantumCircuit& QuantumCircuit::rc3x(Qubit first, Qubit second, Qubit third, Qubit target) {
+  return apply(Gate(gate::kRc3x, {target}, {first, second, third}));
 }
 QuantumCircuit& QuantumCircuit::barrier() { return apply(Gate(gate::kBarrier, {})); }
 

@@ -19,6 +19,8 @@
 #include "harmoniq/counts.hpp"
 #include "harmoniq/diagnostics.hpp"
 #include "harmoniq/errors.hpp"
+#include "harmoniq/execute.hpp"
+#include "harmoniq/expansion.hpp"
 #include "harmoniq/gates.hpp"
 #include "harmoniq/hqc.hpp"
 #include "harmoniq/json.hpp"
@@ -31,7 +33,7 @@
 
 namespace harmoniq {
 
-inline constexpr const char* kVersion = "1.0.0";
+inline constexpr const char* kVersion = "1.1.0";
 
 /** Simulador en el dispositivo: sin red, sin credenciales y sin costo. */
 inline LocalSimulator local(std::optional<long long> seed = std::nullopt) {

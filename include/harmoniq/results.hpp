@@ -17,6 +17,13 @@ inline constexpr const char* kDiscovery = "Discovery";
 inline constexpr const char* kOpportunity = "Opportunity";
 }  // namespace service
 
+/** Computadoras de PlanQ, para `execute::circuit(c, {.computer = computer::kHopper})`. */
+namespace computer {
+inline constexpr const char* kHopper = "Hopper";
+inline constexpr const char* kHermann = "Hermann";
+inline constexpr const char* kHarriet = "Harriet";
+}  // namespace computer
+
 /** Parámetros de una ejecución. Los valores por omisión sirven casi siempre. */
 struct RunOptions {
   /** Cuántas veces se repite el circuito. */

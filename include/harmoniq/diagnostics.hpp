@@ -31,7 +31,7 @@ struct Check {
 class Diagnostics {
  public:
   Diagnostics(std::string backend, std::string credential, std::vector<Check> checks,
-              std::string version = "1.0.0")
+              std::string version = "1.1.0")
       : backend_(std::move(backend)), credential_(std::move(credential)),
         checks_(std::move(checks)), version_(std::move(version)) {}
 

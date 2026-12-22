@@ -38,7 +38,11 @@ ctest --test-dir build
 En un proyecto propio:
 
 ```cmake
-add_subdirectory(harmoniq)
+include(FetchContent)
+FetchContent_Declare(harmoniq
+    GIT_REPOSITORY https://github.com/AntonioNog/HarmoniQ-CPP.git
+    GIT_TAG 1.1.0)
+FetchContent_MakeAvailable(harmoniq)
 target_link_libraries(mi_app PRIVATE harmoniq::harmoniq)
 ```
 
@@ -56,6 +60,35 @@ auto sim = harmoniq::local(42);                            // simulador, sin red
 
 `connect` valida la clave contra `/api-keys/calculate-credits`, que cotiza pero
 no cobra.
+
+## El código del compositor
+
+Lo que la plataforma escribe en el panel de código corre tal cual con esta
+librería:
+
+```cpp
+#include <iostream>
+#include <harmoniq/harmoniq.hpp>
+
+int main() {
+    harmoniq::configure("qk_live_…");
+
+    harmoniq::Circuit circuit(2, 2);
+    circuit.h(0);
+    circuit.crx(0, 1, harmoniq::kPi / 2);
+    circuit.measure(0, 0);
+    circuit.measure(1, 1);
+
+    auto result = harmoniq::execute::circuit(circuit, {
+        .shots = 1024,
+        .computer = "Hopper",
+    });
+    std::cout << result.toString();
+}
+```
+
+La API key también se toma de la variable de entorno `HARMONIQ_API_KEY` si no
+llamas a `configure`. Las computadoras son Hopper, Hermann y Harriet.
 
 ## Circuitos
 
@@ -79,7 +112,9 @@ meas: 0,1,2
 ```
 
 Compuertas: `i x y z h s t sdg tdg sx sxdg`, rotaciones `rx ry rz phase u`,
-de varios cúbits `cx cz cphase ccx swap rxx rzz`, y `barrier reset measure
+de dos cúbits `cx cy cz ch csx cp crx cry crz swap rxx ryy rzz rzx iswap ecr`,
+de tres o más `ccx ccz cswap rccx rc3x`, y
+`barrier reset measure
 measureAll hAll controlled`.
 
 Circuitos listos: `QuantumCircuit::bell()`, `::ghz(n)`, `::qft(n)`,
@@ -194,7 +229,7 @@ harmoniq::toHqcJson(harmoniq::QuantumCircuit::bell());   // y fromHqcJson(texto)
 | Parámetros de ruido | no | sí |
 | Configuración de ejecución (disparos, base, servicio, semilla) | no | sí |
 | Metadatos | no | sí |
-| Vocabulario completo (`cxx`, `rccx`, `rc3x`, `cmult`, `phase_disk`, `q`) | no | sí |
+| Vocabulario completo (`ecr`, `iswap`, `rzx`, `cmult`, `phase_disk`, `q`) sin descomponer | no | sí |
 | Lectura, no solo escritura | no la implementamos | sí |
 | Ángulos que vuelven idénticos al doble original | no garantizado | sí |
 
@@ -234,7 +269,7 @@ std::cout << harmoniq::diagnose(q).report();
 ```
 
 ```
-┌─ Diagnóstico de HarmoniQ 1.0.0
+┌─ Diagnóstico de HarmoniQ 1.1.0
 │  backend      PlanQ (https://api-planq.dev.com.pro)
 │  credencial   apiKey(qk_live_abc…)
 ├─
@@ -300,7 +335,7 @@ Los 5xx y los 429 se reintentan solos con retroceso exponencial.
 ctest --test-dir build
 ```
 
-143 pruebas: física del simulador contra valores analíticos, round-trip y
+152 pruebas: física del simulador contra valores analíticos, round-trip y
 errores de HQC, contrato de
 serialización con el servidor, viaje redondo del compositor, mapeo de errores,
 redacción de credenciales y el cliente contra un transporte falso. Pasan
@@ -322,6 +357,23 @@ El generador pseudoaleatorio es el mismo `mulberry32` en JavaScript, C++ y Kotli
 bit a bit: con la misma semilla, C++ y JavaScript devuelven **los mismos
 conteos**, no solo la misma distribución. Los diagramas, los archivos HQC y
 el OpenQASM salen idénticos byte por byte.
+
+## Novedades de la 1.1.0
+
+- **Quince compuertas con método propio**: `cy ch csx crx cry crz ccz cswap ryy
+  rzx iswap ecr rccx rc3x`, y `cp` como nombre corto de `cphase`. El simulador
+  las aplica exactas, con y sin ruido.
+- **Guardar en la plataforma ya funciona**: la API exige un identificador por
+  compuerta y la 1.0.0 no lo enviaba.
+- **Se leen los circuitos del compositor con compuertas nuevas**, que la 1.0.0
+  rechazaba (`cz`, `cswap`, `iswap`…).
+- **`execute.circuit` y `configure`**: el código que escribe el compositor.
+- **Los circuitos con barrera ya se ejecutan en remoto**: la barrera viajaba como
+  `null` y el servidor la rechazaba.
+- **OpenQASM** descompone lo que `qelib1.inc` no trae en vez de fallar.
+
+Nada de lo anterior cambia: un programa escrito para la 1.0.0 corre igual. Al
+revés, un archivo HQC con `ryy`, `rzx`, `iswap` o `ecr` necesita la 1.1.0.
 
 ## Límites, sin adornos
 

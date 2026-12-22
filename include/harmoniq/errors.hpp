@@ -110,7 +110,8 @@ class MissingCredential : public Error {
   MissingCredential() : Error("no hay credencial configurada") {}
   /** Qué revisar para corregirlo. */
   std::string hint() const override {
-    return "usa harmoniq::connect(apiKey) o harmoniq::signIn(correo, contraseña)";
+    return "usa harmoniq::configure(apiKey), la variable HARMONIQ_API_KEY, "
+           "harmoniq::connect(apiKey) o harmoniq::signIn(correo, contraseña)";
   }
 };
 

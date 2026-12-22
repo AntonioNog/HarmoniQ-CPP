@@ -9,6 +9,7 @@
 #include <set>
 
 #include "harmoniq/errors.hpp"
+#include "harmoniq/expansion.hpp"
 
 namespace harmoniq {
 namespace {
@@ -362,6 +363,34 @@ void checkCircuit(const QuantumCircuit& circuit, std::size_t limit) {
   if (circuit.qubitCount() > limit) throw TooManyQubits(circuit.qubitCount(), limit);
 }
 
+std::vector<Gate> expanded(const QuantumCircuit& circuit) {
+  std::vector<Gate> all;
+  for (const auto& placed : circuit.placedGates()) {
+    for (auto& part : expand(placed.gate)) all.push_back(std::move(part));
+  }
+  return all;
+}
+
+void gateDensity(std::vector<double>& re, std::vector<double>& im, std::size_t n,
+                 const Gate& g) {
+  const std::string& k = g.kind;
+  if (k == gate::kSwap) {
+    swapDensity(re, im, n, g.targets[0], g.targets[1]);
+  } else if (k == gate::kRzz) {
+    rzzDensity(re, im, n, g.targets[0], g.targets[1], g.angles[0]);
+  } else if (k == gate::kRxx) {
+    for (Qubit target : g.targets) applyDensity(re, im, gateH(), n, target);
+    rzzDensity(re, im, n, g.targets[0], g.targets[1], g.angles[0]);
+    for (Qubit target : g.targets) applyDensity(re, im, gateH(), n, target);
+  } else if (k == gate::kCx || k == gate::kCcx) {
+    applyDensity(re, im, gateX(), n, g.targets[0], g.controls);
+  } else {
+    const auto matrix = matrixFor(g);
+    if (!matrix) throw UnsupportedInSimulator(k);
+    applyDensity(re, im, *matrix, n, g.targets[0], g.controls);
+  }
+}
+
 std::pair<std::vector<double>, std::vector<double>> evolveState(
     const QuantumCircuit& circuit) {
   const std::size_t n = circuit.qubitCount();
@@ -370,8 +399,7 @@ std::pair<std::vector<double>, std::vector<double>> evolveState(
   std::vector<double> im(size, 0.0);
   re[0] = 1;
 
-  for (const auto& placed : circuit.placedGates()) {
-    const Gate& g = placed.gate;
+  for (const Gate& g : expanded(circuit)) {
     const std::string& k = g.kind;
     if (skippable(k)) continue;
     if (k == gate::kReset) { resetState(re, im, n, g.targets[0]); continue; }
@@ -411,29 +439,10 @@ std::pair<std::vector<double>, std::vector<double>> evolveDensity(
 
   for (const auto& placed : circuit.placedGates()) {
     const Gate& g = placed.gate;
-    const std::string& k = g.kind;
-    if (skippable(k)) continue;
-    if (k == gate::kReset) { resetDensity(re, im, n, g.targets[0]); continue; }
+    if (skippable(g.kind)) continue;
+    if (g.kind == gate::kReset) { resetDensity(re, im, n, g.targets[0]); continue; }
 
-    if (k == gate::kSwap) {
-      swapDensity(re, im, n, g.targets[0], g.targets[1]);
-    } else if (k == gate::kRzz) {
-      rzzDensity(re, im, n, g.targets[0], g.targets[1], g.angles[0]);
-    } else if (k == gate::kRxx) {
-      const Qubit a = g.targets[0];
-      const Qubit b = g.targets[1];
-      applyDensity(re, im, gateH(), n, a);
-      applyDensity(re, im, gateH(), n, b);
-      rzzDensity(re, im, n, a, b, g.angles[0]);
-      applyDensity(re, im, gateH(), n, a);
-      applyDensity(re, im, gateH(), n, b);
-    } else if (k == gate::kCx || k == gate::kCcx) {
-      applyDensity(re, im, gateX(), n, g.targets[0], g.controls);
-    } else {
-      const auto matrix = matrixFor(g);
-      if (!matrix) throw UnsupportedInSimulator(k);
-      applyDensity(re, im, *matrix, n, g.targets[0], g.controls);
-    }
+    for (const Gate& part : expand(g)) gateDensity(re, im, n, part);
 
     const auto touched = g.qubits();
     if (!touched.empty()) applyNoise(re, im, n, noise, touched, touched.size() >= 2);

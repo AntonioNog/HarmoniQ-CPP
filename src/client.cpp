@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <random>
 #include <set>
 #include <thread>
 
@@ -45,7 +46,7 @@ std::string lowered(std::string text) {
 Json wireGate(const Gate& g) {
   Json payload;
   payload["name"] = Json(g.kind);
-  Json targets;
+  Json targets = Json::array({});
   for (Qubit qubit : g.targets) targets.push(Json(qubit));
   payload["targets"] = targets;
   if (!g.controls.empty()) {
@@ -96,7 +97,7 @@ std::string Credential::description() const {
 
 Json simulationBody(const QuantumCircuit& circuit, const RunOptions& options) {
   Json body;
-  Json gates;
+  Json gates = Json::array({});
   for (const auto& placed : circuit.placedGates()) gates.push(wireGate(placed.gate));
   body["gates"] = gates;
   body["numQubits"] = Json(circuit.qubitCount());
@@ -133,16 +134,39 @@ Json simulationBody(const QuantumCircuit& circuit, const RunOptions& options) {
   return body;
 }
 
+namespace {
+
+/** Identificador aleatorio en formato UUID v4. */
+std::string uuid() {
+  static thread_local std::mt19937_64 engine{std::random_device{}()};
+  static constexpr char digits[] = "0123456789abcdef";
+  std::string out = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx";
+  for (char& c : out) {
+    if (c == 'x') c = digits[engine() % 16];
+    if (c == 'y') c = digits[8 + engine() % 4];
+  }
+  return out;
+}
+
+/** La API exige identificar cada compuerta colocada. */
+void identify(Json& entry) {
+  entry["id"] = Json(uuid());
+  entry["gate_id"] = Json(uuid());
+}
+
+}  // namespace
+
 Json circuitCreateBody(const QuantumCircuit& circuit, const std::string& name,
                        const std::optional<std::string>& description, bool isPrivate) {
-  Json gates;
+  Json gates = Json::array({});
   for (const auto& placed : circuit.placedGates()) {
     Json entry;
-    entry["type"] = Json(placed.gate.kind);
+    identify(entry);
+    entry["type"] = Json(placed.gate.platformName());
     entry["column"] = Json(placed.column);
     entry["row"] = Json(placed.row);
     Json qubits;
-    Json targets;
+    Json targets = Json::array({});
     for (Qubit qubit : placed.gate.targets) targets.push(Json(qubit));
     qubits["targets"] = targets;
     if (!placed.gate.controls.empty()) {
@@ -166,11 +190,12 @@ Json circuitCreateBody(const QuantumCircuit& circuit, const std::string& name,
   for (const auto& measurement : circuit.measurements()) {
     for (Qubit qubit : measurement.qubits) {
       Json entry;
+      identify(entry);
       entry["type"] = Json(gate::kMeasure);
       entry["column"] = Json(column);
       entry["row"] = Json(qubit);
       Json qubits;
-      Json targets;
+      Json targets = Json::array({});
       targets.push(Json(qubit));
       qubits["targets"] = targets;
       entry["qubits"] = qubits;
@@ -198,7 +223,7 @@ QuantumCircuit circuitFromStored(const Json& payload) {
   std::vector<PlacedGate> placed;
   std::vector<Qubit> measured;
   for (const auto& entry : gates.items()) {
-    const std::string kind = entry["type"].asString();
+    const std::string kind = kindFromName(entry["type"].asString());
     std::vector<Qubit> targets;
     for (const auto& value : entry["qubits"]["targets"].items()) {
       targets.push_back(static_cast<Qubit>(value.asNumber()));

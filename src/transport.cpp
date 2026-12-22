@@ -271,7 +271,7 @@ HttpResponse OpenSSLTransport::send(const HttpRequest& request) {
                      " HTTP/1.1\r\n";
   head += "Host: " + url.host + "\r\n";
   head += "Connection: close\r\n";
-  head += "User-Agent: HarmoniQ-cpp/1.0.0\r\n";
+  head += "User-Agent: HarmoniQ-cpp/1.1.0\r\n";
   bool hasLength = false;
   for (const auto& [key, value] : request.headers) {
     if (lower(key) == "content-length") hasLength = true;

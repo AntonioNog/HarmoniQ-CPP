@@ -5,6 +5,7 @@
 #include <map>
 
 #include "harmoniq/errors.hpp"
+#include "harmoniq/expansion.hpp"
 
 namespace harmoniq {
 namespace {
@@ -90,6 +91,15 @@ std::string line(const Gate& g, const std::string& qreg) {
   throw UnsupportedInQASM(g.kind);
 }
 
+void appendLines(std::vector<std::string>& lines, const Gate& g, const std::string& qreg) {
+  const auto parts = expandForQASM(g);
+  if (parts.size() == 1) {
+    lines.push_back(line(g, qreg));
+    return;
+  }
+  for (const auto& part : parts) appendLines(lines, part, qreg);
+}
+
 }  // namespace
 
 std::string toOpenQASM(const QuantumCircuit& circuit, const std::string& qreg,
@@ -100,7 +110,7 @@ std::string toOpenQASM(const QuantumCircuit& circuit, const std::string& qreg,
   if (circuit.clbitCount() > 0) {
     lines.push_back("creg " + creg + "[" + std::to_string(circuit.clbitCount()) + "];");
   }
-  for (const auto& placed : circuit.placedGates()) lines.push_back(line(placed.gate, qreg));
+  for (const auto& placed : circuit.placedGates()) appendLines(lines, placed.gate, qreg);
   for (const auto& measurement : circuit.measurements()) {
     for (std::size_t i = 0; i < measurement.qubits.size(); ++i) {
       lines.push_back("measure " + reference(qreg, measurement.qubits[i]) + " -> " +

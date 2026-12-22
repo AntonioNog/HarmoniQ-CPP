@@ -71,6 +71,8 @@ class QuantumCircuit {
 
   /** Identidad: no cambia el estado. Sirve para reservar un lugar en la rejilla. */
   QuantumCircuit& i(Qubit q);
+  /** Identidad, con el nombre que usa el compositor. */
+  QuantumCircuit& id(Qubit q);
   /** Intercambia |0> y |1>: la NOT cuántica. */
   QuantumCircuit& x(Qubit q);
   /** Media vuelta alrededor de Y: invierte el cúbit y le suma una fase de i. */
@@ -102,6 +104,8 @@ class QuantumCircuit {
   QuantumCircuit& rz(Qubit q, double theta);
   /** Suma la fase lam a |1> y deja |0> intacto. */
   QuantumCircuit& phase(Qubit q, double lambda);
+  /** Nombre corto de `phase`. */
+  QuantumCircuit& p(Qubit q, double lambda);
   /** La compuerta general de un cúbit: cualquier rotación, en tres ángulos. */
   QuantumCircuit& u(Qubit q, double theta, double phi, double lambda);
 
@@ -122,6 +126,37 @@ class QuantumCircuit {
   QuantumCircuit& rxx(Qubit a, Qubit b, double theta);
   /** Rotación conjunta ZZ: acumula fase según la paridad de los dos cúbits. */
   QuantumCircuit& rzz(Qubit a, Qubit b, double theta);
+
+  /** Nombre corto de `cphase`. */
+  QuantumCircuit& cp(Qubit control, Qubit target, double lambda);
+  /** Aplica `y` a `target` solo si `control` vale 1. */
+  QuantumCircuit& cy(Qubit control, Qubit target);
+  /** Pone `target` en superposición solo si `control` vale 1. */
+  QuantumCircuit& ch(Qubit control, Qubit target);
+  /** Media inversión controlada: dos seguidas equivalen a una `cx`. */
+  QuantumCircuit& csx(Qubit control, Qubit target);
+  /** Gira `target` alrededor de X solo si `control` vale 1. */
+  QuantumCircuit& crx(Qubit control, Qubit target, double theta);
+  /** Gira `target` alrededor de Y solo si `control` vale 1. */
+  QuantumCircuit& cry(Qubit control, Qubit target, double theta);
+  /** Gira `target` alrededor de Z solo si `control` vale 1. */
+  QuantumCircuit& crz(Qubit control, Qubit target, double theta);
+  /** Cambia el signo solo cuando los tres cúbits valen 1. */
+  QuantumCircuit& ccz(Qubit first, Qubit second, Qubit target);
+  /** Fredkin: intercambia `a` y `b` solo si `control` vale 1. */
+  QuantumCircuit& cswap(Qubit control, Qubit a, Qubit b);
+  /** Rotación conjunta YY: con `rxx` y `rzz` arma la interacción de Heisenberg. */
+  QuantumCircuit& ryy(Qubit a, Qubit b, double theta);
+  /** Gira `b` alrededor de X en un sentido u otro según el valor de `a`. */
+  QuantumCircuit& rzx(Qubit a, Qubit b, double theta);
+  /** Intercambia dos cúbits y suma una fase i cuando son distintos. */
+  QuantumCircuit& iswap(Qubit a, Qubit b);
+  /** Resonancia cruzada con eco: una `cx` salvo giros de un cúbit. */
+  QuantumCircuit& ecr(Qubit a, Qubit b);
+  /** Toffoli con fases relativas: usa menos compuertas de dos cúbits. */
+  QuantumCircuit& rccx(Qubit first, Qubit second, Qubit target);
+  /** La versión de `rccx` con tres controles. */
+  QuantumCircuit& rc3x(Qubit first, Qubit second, Qubit third, Qubit target);
   /** Separador: no cambia el estado, impide reordenar y se dibuja en el diagrama. */
   QuantumCircuit& barrier();
 
@@ -159,5 +194,8 @@ class QuantumCircuit {
   std::vector<QubitMeasurement> measurements_;
   std::vector<std::size_t> nextColumn_;
 };
+
+/** El nombre que escribe el compositor de PlanQ: `Circuit circuit(2, 2);`. */
+using Circuit = QuantumCircuit;
 
 }  // namespace harmoniq

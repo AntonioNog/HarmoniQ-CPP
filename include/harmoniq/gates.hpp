@@ -37,7 +37,11 @@ inline constexpr const char* kU = "u";
 inline constexpr const char* kCx = "cx";
 inline constexpr const char* kSwap = "swap";
 inline constexpr const char* kRxx = "rxx";
+inline constexpr const char* kRyy = "ryy";
 inline constexpr const char* kRzz = "rzz";
+inline constexpr const char* kRzx = "rzx";
+inline constexpr const char* kIswap = "iswap";
+inline constexpr const char* kEcr = "ecr";
 inline constexpr const char* kCcx = "cxx";
 inline constexpr const char* kRccx = "rccx";
 inline constexpr const char* kRc3x = "rc3x";
@@ -63,6 +67,12 @@ bool isStructural(const std::string& kind);
 /** Si el motor conoce la compuerta. */
 bool isKnownGate(const std::string& kind);
 
+/**
+ * La compuerta que corresponde a un nombre del compositor. Las controladas se
+ * guardan con nombre propio y aquí son la base más sus controles: `cz` es `z`.
+ */
+std::string kindFromName(const std::string& name);
+
 /** Una compuerta aplicada a cúbits concretos. */
 struct Gate {
   /** Qué compuerta es. */
@@ -86,6 +96,9 @@ struct Gate {
   std::vector<Qubit> qubits() const;
   /** Todos los cúbits que toca: objetivos y controles. */
   std::size_t span() const { return targets.size() + controls.size(); }
+
+  /** Nombre con el que el compositor dibuja la compuerta. */
+  std::string platformName() const;
 };
 
 /** Dónde vive la compuerta en la rejilla del compositor. */
